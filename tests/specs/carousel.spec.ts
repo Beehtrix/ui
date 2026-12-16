@@ -492,4 +492,27 @@ test.describe("hidden slides", () => {
     await slide(1).evaluate((el) => el.setAttribute("hidden", ""))
     await expect(slide(1)).toHaveCSS("order", "0")
   })
+
+  test("a looping carousel hidden mid-move keeps its page, and shows it again", async ({
+    page,
+    open,
+  }) => {
+    await open("carousel", { loop: "" })
+    const errors: string[] = []
+    page.on("pageerror", (error) => errors.push(error.message))
+    const box = await page
+      .getByRole("region", { name: carouselFixture.label })
+      .evaluateHandle((el) => el.parentElement!)
+    await nextButton(page).click()
+    await nextButton(page).click()
+    await box.evaluate((el) => {
+      el.style.display = "none"
+    })
+    await page.waitForTimeout(1000)
+    await box.evaluate((el) => {
+      el.style.display = ""
+    })
+    await expectShown(page, 2)
+    expect(errors).toEqual([])
+  })
 })
