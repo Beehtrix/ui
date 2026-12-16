@@ -1294,7 +1294,7 @@ function createPopupLayer<
           : undefined
       )
     )
-    trackInput()
+    trackInput(el)
 
     let modal = quiet ? modalTriple(false) : options.modal()
     const blur = behavior.blur
