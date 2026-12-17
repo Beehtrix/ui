@@ -203,6 +203,27 @@ function revealInList(el: HTMLElement, stop: HTMLElement | undefined) {
   }
 }
 
+// A list on the page, like an inline command palette, can run past the
+// window's edge, so the page follows its item while focus is in the list or
+// on its field. A highlight it picks itself, like its first item, doesn't.
+function revealInWindow(el: HTMLElement, list: HTMLElement | undefined) {
+  const doc = el.ownerDocument
+  const focused = doc.activeElement
+  const controls = focused?.getAttribute("aria-controls")?.split(/\s+/)
+  const inUse =
+    !!list &&
+    !!focused &&
+    (list.contains(focused) || (!!list.id && !!controls?.includes(list.id)))
+  const view = doc.defaultView
+  if (!inUse || !view) {
+    return
+  }
+  const { top, bottom } = el.getBoundingClientRect()
+  if (top < 0 || bottom > view.innerHeight) {
+    el.scrollIntoView?.({ block: "nearest", inline: "nearest" })
+  }
+}
+
 // What a mounted item says about itself, read live, so a changed label or
 // disabled state applies at once. A pinned entry, like a combobox's create
 // option, is never filtered, and comes after data items.
@@ -751,6 +772,7 @@ function createListboxEngine(
       return
     }
     revealInList(el, (config.scrollRoot ?? config.container)?.())
+    revealInWindow(el, config.container?.())
   }
 
   // The highlight last scrolled into view, so one that mounts highlighted, like
@@ -1421,5 +1443,6 @@ export {
   type ListSeparator,
   type ListStatusState,
   revealInList,
+  revealInWindow,
   toListItem,
 }
