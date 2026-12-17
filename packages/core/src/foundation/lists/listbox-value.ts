@@ -104,6 +104,7 @@ function createValueSelection(config: {
   let labelsQueued = false
   let learned = false
   let lastLabels: string[] = []
+  let relabeled = 0
   // A restored value's slots still waiting for their items, which submit their saved keys meanwhile.
   let restoring: Restoring | undefined
   let stopWaiting: (() => void) | undefined
@@ -254,8 +255,36 @@ function createValueSelection(config: {
     labelsQueued = true
     queueMicrotask(() => {
       labelsQueued = false
-      store.set({ labels: listbox.labelsVersion() })
+      store.set({ labels: listbox.labelsVersion() + relabeled })
     })
+  }
+
+  // A new `itemToLabel` can name the value differently, like a name fetched
+  // after the value, with no item to tell the parts. Read once the options
+  // are written, since the old value may be one the new mapper doesn't know.
+  function relabel() {
+    if (!options().itemToLabel) {
+      return
+    }
+    const before = lastLabels
+    queueMicrotask(() => {
+      if (labels() !== before) {
+        relabeled++
+        store.set({ labels: listbox.labelsVersion() + relabeled })
+      }
+    })
+  }
+
+  // Each value's label, the same list while nothing changed, so a part that reads it doesn't re-render.
+  function labels() {
+    const next = values().map(labelOf)
+    if (
+      next.length !== lastLabels.length ||
+      next.some((label, index) => label !== lastLabels[index])
+    ) {
+      lastLabels = next
+    }
+    return lastLabels
   }
 
   // The keys of the value whose items never mounted, so no label is known.
@@ -272,17 +301,8 @@ function createValueSelection(config: {
     // from the start doesn't animate in.
     isChanged: () => changed,
     labelOf,
-    // Each value's label, the same list while nothing changed, so a part that reads it doesn't re-render.
-    labels() {
-      const next = values().map(labelOf)
-      if (
-        next.length !== lastLabels.length ||
-        next.some((label, index) => label !== lastLabels[index])
-      ) {
-        lastLabels = next
-      }
-      return lastLabels
-    },
+    labels,
+    relabel,
     queueLabels,
     // Learns the labels of values whose items aren't mounted, like on the
     // server or in a closed list, from the items among an adapter's children,
