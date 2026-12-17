@@ -2398,6 +2398,15 @@
       grid-column: 1 / -1;
     }
 
+    /* A header that wraps the buttons and heading, like the default one, still lays them out in a row.
+       Web components keep each button in its own element. */
+    &
+      > :has(> :is([data-slot="calendar-previous"], ui-calendar-previous)):has(
+        > :is([data-slot="calendar-next"], ui-calendar-next)
+      ) {
+      display: contents;
+    }
+
     &[data-disabled] {
       opacity: 0.5;
     }
@@ -2554,6 +2563,15 @@
         [data-slot="calendar-next"]
       ) {
       grid-column: 1 / -1;
+    }
+
+    /* A header that wraps the buttons and heading, like the default one, still lays them out in a row.
+       Web components keep each button in its own element. */
+    &
+      > :has(> :is([data-slot="calendar-previous"], ui-calendar-previous)):has(
+        > :is([data-slot="calendar-next"], ui-calendar-next)
+      ) {
+      display: contents;
     }
 
     & [data-slot="calendar"] {
