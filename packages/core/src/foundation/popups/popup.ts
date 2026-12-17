@@ -698,6 +698,7 @@ function createPopupLayer<
   let layer: Layer | undefined
   let closedByPress = false
   let stopExit: (() => void) | undefined
+  let endExit: (() => void) | undefined
   let releaseInert: (() => void) | undefined
   let releaseWatcher: (() => void) | undefined
   let opener: PopupOpener = store.get().open ? "initial" : "imperative"
@@ -823,7 +824,7 @@ function createPopupLayer<
       observer?.(true)
       options.onOpenChange?.(true)
       stopExit?.()
-      stopExit = undefined
+      stopExit = endExit = undefined
       // Reopened while animating out, before the framework rendered the close,
       // its next render sees nothing to change.
       if (shown) {
@@ -921,7 +922,7 @@ function createPopupLayer<
     let held: (() => void) | undefined
     const end = () => {
       ended = true
-      stopExit = undefined
+      stopExit = endExit = undefined
       store.set({ mounted: false } as Partial<State>)
       hide()
       complete(false, closed)
@@ -936,9 +937,14 @@ function createPopupLayer<
     // An exit with nothing to animate has finished: a cleanup kept for it
     // would hold the closed content until the next open.
     if (!ended) {
-      stopExit = () => {
+      const cancel = () => {
         held = undefined
         stop()
+      }
+      stopExit = cancel
+      endExit = () => {
+        cancel()
+        end()
       }
     }
     releaseWatcher?.()
@@ -1980,6 +1986,8 @@ function createPopupLayer<
               active === el.ownerDocument.body ||
               composedContains(el, active))
           const from = upstream
+          // Removed mid-exit, the exit ends now rather than on a timer after it's gone.
+          endExit?.()
           hide()
           // Removed from the page while open, like a dialog rendered only
           // while it's open, focus goes back to what opened it. New content
